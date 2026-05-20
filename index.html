@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Calculus: Brakmas Cattle Growth Rate</title>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tailwind CSS for clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        canvas {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
+        <!-- Header -->
+        <div class="bg-emerald-700 p-6 text-white">
+            <p class="text-xs uppercase tracking-widest font-semibold text-emerald-200">SFH: Animal Husbandry Technology</p>
+            <h1 class="text-2xl md:text-3xl font-bold mt-1">Application of Derivatives $f'(x)$ in Malaysian Beef Production</h1>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <!-- Problem Explanation -->
+            <section class="bg-emerald-50 border-l-4 border-emerald-600 p-4 rounded-r-lg">
+                <h2 class="font-bold text-emerald-950 text-lg mb-2">The Bioscience Scenario: Brakmas Cattle Growth</h2>
+                <p class="text-sm leading-relaxed text-gray-700">
+                    In animal husbandry, understanding the exact timeline of livestock development is crucial for optimizing feed efficiency and determining the ideal slaughter age. 
+                    <strong>Brakmas cattle</strong> (a Malaysian Brahman-Kedah Kelantan crossbreed developed by MARDI) typically show a sigmoidal (S-shaped) growth pattern. 
+                    While the function $f(x)$ tells us the total weight at month $x$, the <strong>derivative $f'(x)$</strong> provides the exact <em>rate of weight gain</em> (kg/month) at that specific moment. 
+                    Identifying when $f'(x)$ peaks tells producers when the animal is growing at its absolute fastest.
+                </p>
+                <p class="text-xs text-gray-500 mt-2 italic">
+                    Data baseline adapted from MARDI research publications on "Growth Performance of Brakmas Cattle".
+                </p>
+            </section>
+
+            <!-- Mathematical Formulas -->
+            <section class="grid md:grid-cols-2 gap-4 bg-gray-100 p-4 rounded-lg border border-gray-300">
+                <div class="p-3 bg-white rounded shadow-sm">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase">Growth Function (Weight Model)</h3>
+                    <p class="text-lg font-mono text-blue-700 mt-1">f(x) = -0.015x³ + 0.45x² + 8x + 25</p>
+                    <p class="text-xs text-gray-500 mt-1">Where $x$ = Age in months, and $f(x)$ = Weight in kg (Birth weight = 25kg).</p>
+                </div>
+                <div class="p-3 bg-white rounded shadow-sm">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase">Derivative Function (Growth Rate)</h3>
+                    <p class="text-lg font-mono text-amber-700 mt-1">f'(x) = -0.045x² + 0.9x + 8</p>
+                    <p class="text-xs text-gray-500 mt-1">Calculated via Power Rule: Rules applied to find instant rate of change.</p>
+                </div>
+            </section>
+
+            <!-- Chart Display -->
+            <section class="relative bg-white p-2 rounded-lg border border-gray-200 shadow-inner">
+                <div class="text-center text-xs text-gray-400 mb-2">💡 Click anywhere on the curve to calculate the derivative at that specific month!</div>
+                <div class="h-80 w-full">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Interactive Output -->
+            <section id="outputBox" class="hidden bg-slate-900 text-white p-5 rounded-xl transition-all duration-300">
+                <div class="grid sm:grid-cols-3 gap-4 items-center">
+                    <div>
+                        <span class="text-xs text-slate-400 block uppercase">Selected Animal Age</span>
+                        <span id="outAge" class="text-2xl font-bold text-emerald-400">-</span> months old
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 block uppercase">Calculated Derivative $f'(x)$</span>
+                        <span id="outDerivative" class="text-2xl font-bold text-amber-400">-</span> kg/month
+                    </div>
+                    <div class="sm:col-span-1 bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-xs text-slate-400 block uppercase font-bold mb-1">What this means:</span>
+                        <p id="outLayman" class="text-xs text-slate-200 leading-snug">-</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- Footer / Citations -->
+        <div class="bg-gray-100 p-4 text-center text-xs text-gray-500 border-t border-gray-200">
+            Reference Data Source: <span class="font-semibold">Malaysian Agricultural Research and Development Institute (MARDI)</span> | Web Data Reference: "Brakmas Beef Cattle Characteristics and Performance"
+        </div>
+    </div>
+
+    <script>
+        // Generate realistic data points based on the cubic equation for 0 to 24 months
+        const labels = [];
+        const weightData = [];
+        const rateData = [];
+
+        // Cubic function for growth: f(x) = -0.015x³ + 0.45x² + 8x + 25
+        function f(x) {
+            return (-0.015 * Math.pow(x, 3)) + (0.45 * Math.pow(x, 2)) + (8 * x) + 25;
+        }
+
+        // Derivative function: f'(x) = -0.045x² + 0.9x + 8
+        function f_prime(x) {
+            return (-0.045 * Math.pow(x, 2)) + (0.9 * x) + 8;
+        }
+
+        for (let x = 0; x <= 24; x++) {
+            labels.push(x);
+            weightData.push(parseFloat(f(x).toFixed(2)));
+            rateData.push(parseFloat(f_prime(x).toFixed(2)));
+        }
+
+        // Setup Chart.js with animation
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Total Weight f(x) [kg]',
+                        data: weightData,
+                        borderColor: '#047857', // Emerald 700
+                        backgroundColor: 'rgba(4, 120, 87, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        yAxisID: 'y',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 2000,
+                    easing: 'easeOutQuart'
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Age of Brakmas Cattle (Months)',
+                            font: { weight: 'bold' }
+                        }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Total Weight (kg)',
+                            font: { weight: 'bold' }
+                        },
+                        min: 0,
+                        max: 400
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            footer: (tooltipItems) => {
+                                return 'Click to calculate growth speed!';
+                            }
+                        }
+                    }
+                },
+                // Handle canvas clicks to calculate derivative dynamically
+                onClick: (e) => {
+                    const points = growthChart.getElementsAtEventForMode(e, 'nearest', { intersect: false }, true);
+                    if (points.length) {
+                        const index = points[0].index;
+                        const selectedMonth = labels[index];
+                        
+                        // Calculate f(x) and f'(x)
+                        const currentWeight = weightData[index];
+                        const growthRate = rateData[index];
+
+                        // Update DOM elements
+                        document.getElementById('outAge').innerText = selectedMonth;
+                        document.getElementById('outDerivative').innerText = growthRate;
+
+                        // Generate Dynamic Layman Explanation
+                        let laymanExplanation = "";
+                        if (selectedMonth === 0) {
+                            laymanExplanation = `At birth, the calf starts at 25kg and immediately begins accelerating its growth at a rate of ${growthRate}kg per month.`;
+                        } else if (selectedMonth > 0 && selectedMonth < 10) {
+                            laymanExplanation = `The calf is in its rapid growth phase! Every month it is piling on meat faster than the month before. It's gaining ${growthRate}kg right now.`;
+                        } else if (selectedMonth === 10) {
+                            laymanExplanation = `Peak growth performance reached! At 10 months, the derivative hits its maximum value (12.5 kg/month). The animal's biological metabolic efficiency is at its highest point.`;
+                        } else if (selectedMonth > 10 && selectedMonth < 20) {
+                            laymanExplanation = `The cattle is still growing heavily (${growthRate}kg/month), but the rate is slowing down. The growth curve has passed its inflection point. Feed conversion efficiency begins dropping slightly.`;
+                        } else {
+                            laymanExplanation = `Growth has slowed to ${growthRate}kg/month as the cattle approaches maturity. At this stage, feed is mostly used for body maintenance rather than muscle growth, suggesting an ideal time for market processing.`;
+                        }
+
+                        document.getElementById('outLayman').innerText = laymanExplanation;
+                        
+                        // Show output box with animation style
+                        const outBox = document.getElementById('outputBox');
+                        outBox.classList.remove('hidden');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
